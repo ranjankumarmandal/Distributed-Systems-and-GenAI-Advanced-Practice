@@ -1,0 +1,2535 @@
+================================================================================
+DISTRIBUTED SYSTEMS NOTES
+Technologies: Java, Spring Boot, WebFlux, Kafka, and Core Distributed Systems
+================================================================================
+
+TABLE OF CONTENTS
+==================
+1. Core Distributed Systems Fundamentals
+2. Java for Distributed Systems
+3. Spring Boot & Microservices
+4. Spring WebFlux & Reactive Programming
+5. Apache Kafka & Event Streaming
+6. Distributed Data Management
+7. Caching Strategies
+8. Service Mesh & Communication
+9. Observability & Monitoring
+10. System Design Patterns
+11. Scalability & Performance
+12. Reliability & Resilience
+13. Security in Distributed Systems
+14. Testing Distributed Systems
+15. DevOps & Deployment Strategies
+16. Cloud-Native Architecture
+17. Advanced Topics
+
+================================================================================
+1. CORE DISTRIBUTED SYSTEMS FUNDAMENTALS
+================================================================================
+
+1.1 FALLACIES OF DISTRIBUTED COMPUTING
+---------------------------------------
+- The network is reliable
+- Latency is zero
+- Bandwidth is infinite
+- The network is secure
+- Topology doesn't change
+- There is one administrator
+- Transport cost is zero
+- The network is homogeneous
+
+1.2 CAP THEOREM
+---------------
+- Consistency: All nodes see same data at same time
+- Availability: Every request receives response (success/fail)
+- Partition Tolerance: System continues operating despite network partitions
+- You can only have 2 out of 3 in presence of partition
+- CA: RDBMS, single-node systems
+- CP: HBase, MongoDB, Redis
+- AP: Cassandra, DynamoDB, CouchDB
+- PACELC: Extension of CAP - considers latency vs consistency when no partition
+
+1.3 CONSISTENCY MODELS
+----------------------
+Strong Consistency:
+- Linearizability: Operations appear instantaneous
+- Sequential consistency: Operations appear in some order
+- Strict serializability: Combines linearizability + serializability
+
+Eventual Consistency:
+- Read-your-writes consistency
+- Monotonic reads
+- Monotonic writes
+- Causal consistency
+- Eventual consistency (convergent)
+
+1.4 DISTRIBUTED CONSENSUS
+--------------------------
+- Paxos: Basic consensus algorithm
+- Raft: Understandable consensus (leader election, log replication, safety)
+- ZAB: ZooKeeper Atomic Broadcast
+- Viewstamped Replication: Practical consensus
+- Byzantine Fault Tolerance: Handles malicious nodes
+- Practical implementations: ZooKeeper, etcd, Consul
+
+1.5 CLOCK SYNCHRONIZATION
+--------------------------
+- NTP (Network Time Protocol): Accuracy ~10ms over internet
+- PTP (Precision Time Protocol): Sub-microsecond accuracy
+- Lamport Clocks: Logical clocks, happens-before relationship
+- Vector Clocks: Causality tracking in distributed systems
+- Hybrid Logical Clocks: Combine physical + logical clocks
+- Google TrueTime: Spanner's synchronized clocks
+- Clock skew and drift handling
+
+1.6 DISTRIBUTED TRANSACTIONS
+----------------------------
+Two-Phase Commit (2PC):
+- Coordinator prepares all participants
+- All vote yes/abort
+- Coordinator commits/aborts based on votes
+- Blocking protocol, single point of failure
+
+Three-Phase Commit (3PC):
+- Adds pre-commit phase
+- Non-blocking under certain conditions
+- Still has limitations
+
+Saga Pattern:
+- Long-running transactions broken into local transactions
+- Compensating transactions for rollback
+- Choreography vs orchestration
+- Event-driven sagas
+
+1.7 LEADER ELECTION
+--------------------
+- Bully Algorithm: Highest ID becomes leader
+- Raft Election: Randomized timeouts, vote granting
+- ZooKeeper Election: Ephemeral znodes, watch mechanism
+- etcd Election: Lease-based election
+- Considerations: Split brain, network partitions, failover time
+
+1.8 DISTRIBUTED HASHING
+-----------------------
+- Consistent Hashing: Minimizes data movement on node changes
+- Virtual Nodes: Better load distribution
+- Rendezvous Hashing: Simpler alternative
+- Applications: Load balancing, caching, data partitioning
+
+================================================================================
+2. JAVA FOR DISTRIBUTED SYSTEMS
+================================================================================
+
+2.1 CONCURRENCY FUNDAMENTALS
+-----------------------------
+- Threads vs Virtual Threads (Project Loom)
+- Thread pools: Fixed, cached, fork-join, work-stealing
+- Executors and ExecutorService
+- CompletableFuture: Async programming
+- Reactive Streams: Publisher-Subscriber model
+- Memory model: Happens-before, volatile, atomic, final
+
+2.2 JVM TUNING FOR DISTRIBUTED SYSTEMS
+---------------------------------------
+Garbage Collection:
+- G1GC: Default for modern Java, balanced throughput/latency
+- ZGC: Low latency (<1ms pause), scalable
+- Shenandoah: Low latency, concurrent compaction
+- Parallel GC: High throughput, longer pauses
+- CMS: Deprecated, replaced by G1
+- GC tuning: Heap size, young/old ratio, pause time goals
+
+Memory Management:
+- Heap sizing: -Xms, -Xmx
+- Metaspace sizing: -XX:MetaspaceSize
+- Direct memory: -XX:MaxDirectMemorySize
+- Native memory tracking
+- Memory leaks detection: MAT, jmap, jstat
+
+JVM Flags for Distributed Systems:
+- -XX:+UseG1GC
+- -XX:MaxGCPauseMillis=200
+- -XX:+AlwaysPreTouch
+- -XX:+UseStringDeduplication
+- -XX:+UseCompressedOops
+- -XX:+UseCompressedClassPointers
+
+2.3 JAVA PERFORMANCE OPTIMIZATION
+----------------------------------
+- Object pooling: Reducing GC pressure
+- Off-heap memory: Direct buffers, sun.misc.Unsafe
+- Serialization: Protobuf, Avro, JSON (Jackson), Kryo
+- NIO vs IO: Non-blocking I/O for high throughput
+- Async I/O: AsynchronousFileChannel, AsynchronousSocketChannel
+- JIT compilation: C1, C2 compilers, tiered compilation
+- Profile-guided optimization
+
+2.4 JAVA SECURITY
+-----------------
+- SecurityManager: Deprecated in Java 17+
+- JAAS (Java Authentication and Authorization Service)
+- JCA (Java Cryptography Architecture)
+- TLS/SSL configuration
+- Keystores and truststores
+- Code signing
+- Security policies
+
+2.5 JAVA MONITORING
+-------------------
+- JMX (Java Management Extensions)
+- JVM metrics: CPU, memory, GC, threads
+- Flight Recorder: Low-overhead profiling
+- JDK Mission Control: GUI for Flight Recorder
+- Java Agents: Bytecode instrumentation
+- APM integration: New Relic, Datadog, Dynatrace
+
+================================================================================
+3. SPRING BOOT & MICROSERVICES
+================================================================================
+
+3.1 SPRING BOOT FUNDAMENTALS
+-----------------------------
+Auto-configuration:
+- @EnableAutoConfiguration
+- Conditional annotations: @ConditionalOnClass, @ConditionalOnMissingBean
+- Auto-configuration report
+- Excluding auto-configurations
+
+Application Properties:
+- application.yml vs application.properties
+- Profile-specific configuration
+- Environment variables
+- Configuration precedence
+- @ConfigurationProperties for type-safe binding
+
+3.2 MICROSERVICES ARCHITECTURE
+-------------------------------
+Service Decomposition:
+- Domain-driven design (DDD) bounded contexts
+- Business capability decomposition
+- Strangler fig pattern for migration
+- Shared database anti-pattern
+- Database per service pattern
+
+API Design:
+- RESTful principles: Resource-oriented, stateless
+- OpenAPI/Swagger documentation
+- API versioning strategies: URL, header, content-type
+- GraphQL: Query language for APIs
+- gRPC: High-performance RPC framework
+
+3.3 SPRING BOOT ACTUATOR
+-------------------------
+Endpoints:
+- Health checks: /health, liveness, readiness
+- Metrics: /metrics, Micrometer integration
+- Info: /info, build/git info
+- Environment: /env, configuration properties
+- Loggers: /loggers, runtime log level changes
+- Thread dump: /threaddump
+- Heap dump: /heapdump
+- Custom endpoints: @Endpoint, @ReadOperation
+
+3.4 SPRING CLOUD COMPONENTS
+----------------------------
+Service Discovery:
+- Eureka: Netflix service discovery
+- Consul: HashiCorp service discovery
+- Nacos: Alibaba service discovery
+- Kubernetes service discovery
+
+Configuration Management:
+- Spring Cloud Config: Centralized configuration
+- Vault: Secret management
+- Kubernetes ConfigMaps and Secrets
+
+API Gateway:
+- Spring Cloud Gateway: Reactive gateway
+- Netflix Zuul: Legacy (maintenance mode)
+- Kong: Open-source gateway
+- Ambassador: Kubernetes-native gateway
+
+Resilience Patterns:
+- Circuit Breaker: Resilience4j, Hystrix (deprecated)
+- Retry: Exponential backoff, jitter
+- Rate Limiting: Token bucket, sliding window
+- Bulkhead: Isolation patterns
+- Timeout: Request/response timeouts
+
+Distributed Tracing:
+- Spring Cloud Sleuth: Distributed tracing
+- Zipkin: Tracing system
+- Jaeger: CNCF tracing
+- OpenTelemetry: Vendor-neutral telemetry
+
+3.5 SPRING BOOT BEST PRACTICES
+-------------------------------
+- Package structure: Controller, Service, Repository separation
+- DTO pattern: Data Transfer Objects
+- Validation: Jakarta Bean Validation
+- Exception handling: @ControllerAdvice, @ExceptionHandler
+- Async processing: @Async, CompletableFuture
+- Caching: @Cacheable, @CacheEvict
+- Scheduling: @Scheduled, @EnableScheduling
+- Testing: @SpringBootTest, @WebMvcTest, @DataJpaTest
+
+================================================================================
+4. SPRING WEBFLUX & REACTIVE PROGRAMMING
+================================================================================
+
+4.1 REACTIVE PROGRAMMING FUNDAMENTALS
+-------------------------------------
+Reactive Streams Specification:
+- Publisher: Emits data to subscribers
+- Subscriber: Receives data from publishers
+- Subscription: Controls data flow (request, cancel)
+- Processor: Both publisher and subscriber
+- Backpressure: Flow control mechanism
+
+Reactive Types:
+- Mono: 0-1 element async sequence
+- Flux: 0-N element async sequence
+- Operators: map, filter, flatMap, zip, merge, etc.
+- Schedulers: Thread pool management
+
+4.2 SPRING WEBFLUX ARCHITECTURE
+-------------------------------
+Reactive Stack:
+- Netty: Default async server
+- Reactor Netty: Non-blocking I/O
+- Undertow: Alternative async server
+- Tomcat/Jetty: Servlet 3.1+ support
+
+WebFlux vs MVC:
+- Non-blocking I/O vs blocking I/O
+- Fewer threads, higher concurrency
+- Reactive streams throughout stack
+- Not always faster (depends on workload)
+
+4.3 REACTOR CORE
+----------------
+Mono Operations:
+- Creation: just, empty, error, defer, fromCallable
+- Transformation: map, flatMap, flatMapMany, then
+- Filtering: filter, switchIfEmpty, defaultIfEmpty
+- Error handling: onErrorReturn, onErrorResume, retry
+- Time-based: timeout, delayElement, interval
+
+Flux Operations:
+- Creation: just, fromArray, fromIterable, generate, create
+- Transformation: map, flatMap, concatMap, buffer, window
+- Filtering: filter, take, skip, distinct
+- Combining: zip, merge, concat, combineLatest
+- Backpressure: onBackpressureBuffer, onBackpressureDrop
+
+4.4 REACTIVE DATA ACCESS
+--------------------------
+R2DBC (Reactive Relational Database Connectivity):
+- Non-blocking database drivers
+- PostgreSQL, MySQL, H2 support
+- DatabaseClient: Reactive database operations
+- Transaction management: R2dbcTransactionManager
+
+Reactive MongoDB:
+- ReactiveMongoTemplate
+- ReactiveMongoRepository
+- Change streams for real-time updates
+
+Reactive Redis:
+- ReactiveRedisTemplate
+- ReactiveRedisRepository
+- Pub/sub, streams, transactions
+
+4.5 REACTIVE SECURITY
+---------------------
+SecurityWebFilterChain: Reactive security configuration
+- ServerHttpSecurity: DSL for security config
+- JWT authentication: Reactive token validation
+- OAuth2: Reactive OAuth2 client
+- CSRF protection: Reactive CSRF handling
+- Method security: @PreAuthorize, @Secured
+
+4.6 REACTIVE TESTING
+---------------------
+StepVerifier: Testing reactive streams
+- expectNext, expectComplete, expectError
+- verify, verifyComplete, verifyError
+- Virtual time for time-based operators
+- Publisher probes for debugging
+
+WebTestClient: Testing WebFlux endpoints
+- Reactive HTTP client for testing
+- Exchange result assertions
+- JSON path assertions
+
+4.7 REACTIVE PATTERNS & BEST PRACTICES
+---------------------------------------
+- Avoid blocking operations in reactive chains
+- Use subscribeOn for upstream, publishOn for downstream
+- Proper error handling to avoid silent failures
+- Backpressure handling strategies
+- Context propagation: Reactor Context
+- Debugging: Hooks.onOperatorDebug, checkpoint()
+
+================================================================================
+5. APACHE KAFKA & EVENT STREAMING
+================================================================================
+
+5.1 KAFKA FUNDAMENTALS
+----------------------
+Architecture:
+- Brokers: Kafka servers
+- Topics: Logical streams of records
+- Partitions: Ordered, immutable sequences
+- Producers: Write to topics
+- Consumers: Read from topics
+- Consumer Groups: Load balancing consumers
+- ZooKeeper: Metadata coordination (deprecated in newer versions)
+- KRaft mode: Kafka Raft metadata mode (ZooKeeper-free)
+
+5.2 KAFKA PRODUCER
+------------------
+Configuration:
+- bootstrap.servers: Kafka cluster addresses
+- key.serializer: Key serialization
+- value.serializer: Value serialization
+- acks: 0 (fire and forget), 1 (leader ack), all (ISR ack)
+- retries: Retry count on failure
+- batch.size: Batch size for compression
+- linger.ms: Wait time for batching
+- compression.type: none, gzip, snappy, lz4, zstd
+- max.in.flight.requests.per.connection: Pipelining
+- enable.idempotence: Exactly-once semantics
+
+Message Semantics:
+- At-most-once: acks=0, no retries
+- At-least-once: acks=all, retries enabled
+- Exactly-once: idempotent producer + transactions
+
+Producer API:
+- ProducerRecord: Key, value, headers, partition
+- send(): Async send with callback
+- flush(): Force send buffered records
+- partitionsFor(): Get partition metadata
+
+5.3 KAFKA CONSUMER
+------------------
+Configuration:
+- bootstrap.servers: Kafka cluster addresses
+- group.id: Consumer group identifier
+- key.deserializer: Key deserialization
+- value.deserializer: Value deserialization
+- auto.offset.reset: earliest, latest, none
+- enable.auto.commit: Auto-commit offsets
+- auto.commit.interval.ms: Auto-commit frequency
+- max.poll.records: Records per poll
+- max.poll.interval.ms: Time between polls
+- session.timeout.ms: Consumer session timeout
+- heartbeat.interval.ms: Heartbeat frequency
+
+Consumer API:
+- subscribe(): Subscribe to topics
+- assign(): Manual partition assignment
+- poll(): Fetch records
+- commitSync(): Synchronous offset commit
+- commitAsync(): Asynchronous offset commit
+- seek(): Specific offset consumption
+- pause()/resume(): Pause/resume consumption
+
+Rebalancing:
+- Cooperative rebalancing: Incremental
+- Eager rebalancing: Stop-the-world
+- Rebalance listeners: onPartitionsAssigned, onPartitionsRevoked
+- Static membership: Reduce rebalancing
+
+5.4 KAFKA STREAMS
+-----------------
+Stream Processing:
+- KStream: Record stream (append-only)
+- KTable: Changelog stream (updatable)
+- GlobalKTable: Fully replicated table
+- Processor API: Low-level processing
+- DSL: High-level stream operations
+
+Operations:
+- Stateless: map, filter, flatMap, branch, merge
+- Stateful: groupByKey, aggregate, reduce, join, window
+- Windowing: Tumbling, hopping, session windows
+- Joins: Stream-stream, stream-table, table-table
+
+State Stores:
+- In-memory: RocksDB, in-memory
+- Persistent: Local disk storage
+- Interactive queries: Query state stores
+- Standby replicas: High availability
+
+Exactly-Once Semantics:
+- Transactions: Exactly-once processing
+- Idempotent producer: Duplicate prevention
+- Consumer offsets: Transactional commits
+
+5.5 KAFKA CONNECT
+-----------------
+Connectors:
+- Source connectors: Data into Kafka
+- Sink connectors: Data out of Kafka
+- Transformations: SMTs (Single Message Transforms)
+- Converters: JSON, Avro, Protobuf
+- REST API: Connector management
+
+Running Connect:
+- Standalone: Single process
+- Distributed: Cluster mode
+- Worker configuration: Offset storage, config storage
+- Connector configuration: Tasks, classes, configs
+
+Popular Connectors:
+- JDBC: Database integration
+- Elasticsearch: Search indexing
+- S3/HDFS: Data lakes
+- Debezium: CDC (Change Data Capture)
+- MQTT: IoT integration
+
+5.6 KAFKA ADMINISTRATION
+------------------------
+Topic Management:
+- Topic creation: Partitions, replication factor
+- Topic configuration: Retention, compaction
+- Partition management: Adding partitions
+- Replica reassignment: Rebalancing data
+- Preferred replica election: Leader rebalancing
+
+Consumer Group Management:
+- List consumer groups
+- Describe consumer groups
+- Delete consumer groups
+- Reset consumer group offsets
+- Consumer group lag monitoring
+
+Cluster Operations:
+- Broker configuration
+- Controller election
+- Under-replicated partitions
+- Offline partitions
+- Metrics monitoring
+
+5.7 KAFKA SECURITY
+-------------------
+Authentication:
+- SASL/PLAIN: Username/password
+- SASL/SCRAM: Salted challenge-response
+- SASL/GSSAPI: Kerberos
+- SASL/OAUTHBEARER: OAuth 2.0
+- mTLS: Mutual TLS authentication
+
+Authorization:
+- ACLs (Access Control Lists)
+- Default ACLs
+- Super users
+- Custom authorizers
+
+Encryption:
+- SSL/TLS encryption
+- Inter-broker encryption
+- Client-broker encryption
+
+5.8 KAFKA MONITORING & OBSERVABILITY
+-------------------------------------
+Metrics:
+- Producer metrics: Record send rate, error rate, latency
+- Consumer metrics: Lag, fetch rate, commit rate
+- Broker metrics: Under-replicated partitions, request rate
+- Streams metrics: Process rate, state store size
+
+Tools:
+- Kafka Manager: Yahoo's management tool
+- Burrow: Consumer lag monitoring
+- Kafka Exporter: Prometheus metrics
+- JMX: Java Management Extensions
+- Confluent Control Center: Commercial monitoring
+
+5.9 KAFKA PERFORMANCE TUNING
+----------------------------
+Producer Tuning:
+- Batch size optimization
+- Linger time tuning
+- Compression selection
+- Ack level selection
+- Buffer pool sizing
+
+Consumer Tuning:
+- Fetch size optimization
+- Poll interval tuning
+- Session timeout configuration
+- Max poll records
+- Thread pool sizing
+
+Broker Tuning:
+- Log segment size
+- Log retention policy
+- Num network threads
+- Num I/O threads
+- Socket buffer sizes
+
+================================================================================
+6. DISTRIBUTED DATA MANAGEMENT
+================================================================================
+
+6.1 DISTRIBUTED DATABASES
+--------------------------
+NoSQL Databases:
+Document Stores:
+- MongoDB: Document-oriented, flexible schema
+- CouchDB: Multi-master replication
+- RavenDB: ACID document database
+
+Key-Value Stores:
+- Redis: In-memory data store
+- DynamoDB: AWS managed key-value
+- Cassandra: Wide-column store
+- HBase: Bigtable implementation
+
+Column-Family Stores:
+- Cassandra: Decentralized, linear scalability
+- HBase: Hadoop ecosystem
+- ScyllaDB: C++ rewrite of Cassandra
+
+Graph Databases:
+- Neo4j: Property graph model
+- Amazon Neptune: AWS graph database
+- ArangoDB: Multi-model database
+
+6.2 DATA PARTITIONING
+---------------------
+Partitioning Strategies:
+- Hash partitioning: Consistent hashing
+- Range partitioning: Key ranges
+- List partitioning: Explicit lists
+- Composite partitioning: Multiple keys
+- Geographic partitioning: Location-based
+
+Sharding:
+- Horizontal scaling
+- Shard key selection
+- Cross-shard queries
+- Rebalancing shards
+- Hotspot detection
+
+6.3 DATA REPLICATION
+--------------------
+Replication Strategies:
+- Master-slave: Single master, multiple replicas
+- Multi-master: Multiple write nodes
+- Leaderless: Quorum-based writes
+- Chain replication: Chain of replicas
+
+Consistency Levels:
+- Strong: Linearizable consistency
+- Eventual: Convergent over time
+- Causal: Causal consistency
+- Read-your-writes: Session consistency
+- Tunable consistency: Dynamo-style
+
+Conflict Resolution:
+- Last-write-wins (LWW)
+- Vector clocks
+- CRDTs (Conflict-free Replicated Data Types)
+- Application-level resolution
+- Merge strategies
+
+6.4 DISTRIBUTED TRANSACTIONS REVISITED
+--------------------------------------
+Saga Pattern Implementation:
+- Choreography: Event-driven, no coordinator
+- Orchestration: Central coordinator
+- Compensating transactions
+- Transaction log
+- Timeout handling
+
+Outbox Pattern:
+- Reliable event publishing
+- Transactional outbox table
+- Polling publisher
+- CDC-based publisher
+- Idempotent consumers
+
+6.5 EVENT SOURCING
+------------------
+Concepts:
+- Store state changes as events
+- Event log as source of truth
+- Event replay for state reconstruction
+- Snapshots for performance
+- Versioning and schema evolution
+
+Benefits:
+- Complete audit trail
+- Temporal queries
+- Debugging and replay
+- Event-driven architecture
+- CQRS natural fit
+
+Challenges:
+- Event schema evolution
+- Event volume management
+- Snapshot management
+- Query complexity
+- Learning curve
+
+6.6 CQRS (COMMAND QUERY RESPONSIBILITY SEGREGATION)
+-----------------------------------------------------
+Pattern:
+- Separate models for read and write
+- Command side: Handle writes, emit events
+- Query side: Optimized for reads
+- Event synchronization between sides
+- Eventually consistent read model
+
+Implementation:
+- Event sourcing integration
+- Materialized views
+- Read model databases
+- Projection updates
+- Consistency boundaries
+
+6.7 POLYGLOT PERSISTENCE
+-------------------------
+Concept:
+- Use different data stores for different data types
+- Match data store to data characteristics
+- Trade complexity for performance
+
+Examples:
+- Relational for transactional data
+- Document for hierarchical data
+- Graph for relationships
+- Key-value for caching
+- Time-series for metrics
+
+Challenges:
+- Data consistency across stores
+- Transaction management
+- Operational complexity
+- Skill requirements
+- Data synchronization
+
+================================================================================
+7. CACHING STRATEGIES
+================================================================================
+
+7.1 CACHING FUNDAMENTALS
+-------------------------
+Cache Properties:
+- Latency: Access time
+- Throughput: Requests per second
+- Capacity: Storage size
+- Eviction policy: LRU, LFU, FIFO
+- TTL (Time To Live): Expiration
+- Hit ratio: Cache effectiveness
+
+7.2 CACHING PATTERNS
+---------------------
+Cache-Aside (Lazy Loading):
+- Application manages cache
+- Check cache, if miss, load from source
+- Write to cache on load
+- Simple, flexible
+
+Read-Through:
+- Cache manages loading
+- Application reads from cache
+- Cache loads from source on miss
+- Simplifies application code
+
+Write-Through:
+- Write to cache and source synchronously
+- Data always consistent
+- Slower writes
+- Strong consistency
+
+Write-Behind (Write-Back):
+- Write to cache, async write to source
+- Fast writes
+- Risk of data loss
+- Need durability guarantees
+
+Write-Around:
+- Write directly to source
+- Cache populated on read
+- Avoids cache pollution
+- Good for write-heavy workloads
+
+7.3 DISTRIBUTED CACHING
+------------------------
+Implementation:
+- Redis Cluster: Sharded Redis
+- Memcached: Distributed memory cache
+- Hazelcast: In-memory data grid
+- Apache Ignite: Distributed database
+- Coherence: Oracle distributed cache
+
+Consistency:
+- Cache invalidation strategies
+- Write-through consistency
+- Eventual consistency
+- Cache coherence protocols
+- Versioning and stamps
+
+7.4 CACHING IN SPRING
+----------------------
+Spring Cache Abstraction:
+- @Cacheable: Cache method results
+- @CacheEvict: Remove entries from cache
+- @CachePut: Update cache entry
+- @Caching: Multiple cache operations
+- @CacheConfig: Class-level cache config
+
+Cache Providers:
+- Caffeine: High-performance local cache
+- Ehcache: Feature-rich cache
+- Redis: Distributed cache
+- Hazelcast: Distributed cache
+- Simple: ConcurrentHashMap-based
+
+7.5 CACHE INVALIDATION
+-----------------------
+Strategies:
+- TTL-based: Time-based expiration
+- Event-based: Publish invalidation events
+- Write-through: Invalidate on write
+- Manual: Explicit invalidation
+- Version-based: Cache keys with versions
+
+Challenges:
+- Cache stampede (thundering herd)
+- Stale data
+- Invalidation propagation
+- Coherency across nodes
+- Cold starts
+
+7.6 CACHING BEST PRACTICES
+---------------------------
+- Cache hot data only
+- Use appropriate TTL
+- Monitor cache hit ratios
+- Handle cache failures gracefully
+- Consider cache warming
+- Use multi-level caching
+- Avoid cache as primary storage
+- Size your cache appropriately
+
+================================================================================
+8. SERVICE MESH & COMMUNICATION
+================================================================================
+
+8.1 SERVICE MESH FUNDAMENTALS
+-----------------------------
+Purpose:
+- Service-to-service communication management
+- Traffic management
+- Security (mTLS)
+- Observability (tracing, metrics)
+- Resilience (retries, circuit breakers)
+
+Data Plane vs Control Plane:
+- Data plane: Proxies handling traffic (Envoy)
+- Control plane: Configuration management (Istiod)
+- Sidecar pattern: Proxy per service instance
+
+8.2 ISTIO
+----------
+Architecture:
+- Istiod: Control plane component
+- Envoy: Data plane proxy
+- Pilot: Traffic management
+- Citadel: Security (mTLS)
+- Galley: Configuration validation
+
+Features:
+- Traffic management: Routing, load balancing, fault injection
+- Security: mTLS, JWT authentication, authorization
+- Observability: Metrics, traces, logs
+- Policy enforcement: Rate limiting, access control
+
+Configuration:
+- VirtualService: Routing rules
+- DestinationRule: Traffic policies
+- Gateway: Ingress configuration
+- ServiceEntry: External service access
+- Sidecar: Proxy configuration
+
+8.3 LINKERD
+------------
+Architecture:
+- Control plane: Lightweight Rust-based
+- Data plane: Micro-proxies
+- Service profile: Service definition
+
+Features:
+- Zero-config: Automatic mTLS
+- Per-service metrics
+- Automatic proxy injection
+- Graceful shutdown
+- HTTP/2 and gRPC support
+
+8.4 COMMUNICATION PATTERNS
+---------------------------
+Synchronous:
+- REST/HTTP: Simple, ubiquitous
+- gRPC: High-performance, streaming
+- GraphQL: Flexible queries
+- SOAP: Legacy enterprise
+
+Asynchronous:
+- Message queues: RabbitMQ, ActiveMQ
+- Event streaming: Kafka, Pulsar
+- Pub/sub: Redis, NATS
+- Webhooks: HTTP callbacks
+
+8.5 API DESIGN BEST PRACTICES
+------------------------------
+REST:
+- Resource-oriented design
+- Proper HTTP verbs (GET, POST, PUT, DELETE, PATCH)
+- Status codes (200, 201, 204, 400, 401, 403, 404, 500)
+- Pagination, filtering, sorting
+- HATEOAS: Hypermedia as the Engine of Application State
+- Versioning strategies
+
+ GraphQL:
+- Schema-first design
+- Queries, mutations, subscriptions
+- Resolvers for data fetching
+- Batching and N+1 problem
+- Authorization at field level
+
+gRPC:
+- Protocol Buffers for serialization
+- Service definition in .proto files
+- Unary, server streaming, client streaming, bidirectional streaming
+- Interceptors for cross-cutting concerns
+- Deadlines and cancellation
+
+8.6 RESILIENCE PATTERNS
+-----------------------
+Retry:
+- Exponential backoff
+- Jitter for thundering herd prevention
+- Retryable vs non-retryable errors
+- Max retry limits
+
+Circuit Breaker:
+- Closed: Normal operation
+- Open: Fail fast
+- Half-open: Test recovery
+- Thresholds: Failure rate, consecutive failures
+
+Bulkhead:
+- Thread pool isolation
+- Semaphore isolation
+- Per-service resource limits
+- Prevent cascading failures
+
+Timeout:
+- Connect timeout
+- Read timeout
+- Overall timeout
+- Per-endpoint timeouts
+
+Rate Limiting:
+- Token bucket algorithm
+- Leaky bucket algorithm
+- Fixed window counter
+- Sliding window log
+- Distributed rate limiting
+
+================================================================================
+9. OBSERVABILITY & MONITORING
+================================================================================
+
+9.1 OBSERVABILITY PILLARS
+--------------------------
+Three Pillars:
+- Metrics: Numerical measurements
+- Logs: Discrete events
+- Traces: Request journeys across services
+
+Fourth Pillar:
+- Events: Significant business occurrences
+- Profiles: Performance profiling
+
+9.2 METRICS
+-----------
+Metric Types:
+- Counter: Monotonically increasing value
+- Gauge: Point-in-time value (up/down)
+- Histogram: Distribution of values
+- Summary: Percentiles over time
+- Meter: Rate-based measurements
+
+Metric Systems:
+- Prometheus: Pull-based metrics
+- Graphite: Push-based metrics
+- InfluxDB: Time-series database
+- Datadog: SaaS monitoring
+- New Relic: APM and monitoring
+
+Prometheus:
+- Scrape configuration
+- PromQL for querying
+- Alerting rules
+- Recording rules
+- Service discovery
+- Pushgateway for short-lived jobs
+
+Micrometer:
+- Metrics facade for Java
+- Binders for JVM, system metrics
+- Registry implementations: Prometheus, Atlas, Datadog
+- Custom metrics: Counter, Gauge, Timer
+- Dimensional metrics with tags
+
+9.3 LOGGING
+-----------
+Log Levels:
+- ERROR: Error conditions
+- WARN: Warning conditions
+- INFO: Informational messages
+- DEBUG: Debugging information
+- TRACE: Fine-grained debugging
+
+Log Aggregation:
+- ELK Stack: Elasticsearch, Logstash, Kibana
+- EFK Stack: Elasticsearch, Fluentd, Kibana
+- Loki: Grafana's log aggregation
+- Splunk: Enterprise log management
+- CloudWatch: AWS logging
+
+Logging Best Practices:
+- Structured logging (JSON)
+- Correlation IDs for request tracing
+- Sensitive data redaction
+- Log sampling for high-volume
+- Log rotation and retention
+- Centralized logging
+
+9.4 DISTRIBUTED TRACING
+------------------------
+Trace Concepts:
+- Trace: End-to-end request path
+- Span: Single operation in trace
+- Span context: Trace ID, span ID, baggage
+- Parent-child relationships
+- Span timing and annotations
+
+Tracing Systems:
+- Jaeger: CNCF tracing
+- Zipkin: Twitter's tracing system
+- AWS X-Ray: AWS tracing
+- Datadog APM: SaaS tracing
+- OpenTelemetry: Vendor-neutral standard
+
+Spring Cloud Sleuth:
+- Automatic trace ID injection
+- Span creation and propagation
+- Integration with Zipkin/Jaeger
+- Brave instrumentation
+- Custom span creation
+
+OpenTelemetry:
+- Unified telemetry standard
+- Auto-instrumentation agents
+- SDK for manual instrumentation
+- Collector for processing
+- Exporters to various backends
+
+9.5 APM (APPLICATION PERFORMANCE MONITORING)
+--------------------------------------------
+APM Features:
+- Transaction tracing
+- Database query monitoring
+- External service calls
+- Error tracking
+- Performance profiling
+- Real user monitoring (RUM)
+
+APM Tools:
+- Datadog: Full-stack monitoring
+- New Relic: APM and infrastructure
+- Dynatrace: AI-powered monitoring
+- AppDynamics: Cisco APM
+- Elastic APM: Open-source APM
+
+9.6 ALERTING
+-------------
+Alerting Principles:
+- Alert on symptoms, not causes
+- Alert on actionable issues
+- Avoid alert fatigue
+- Use severity levels
+- Include runbooks in alerts
+
+Alerting Tools:
+- Prometheus Alertmanager
+- Grafana alerts
+- PagerDuty: On-call management
+- Opsgenie: Atlassian alerting
+- VictorOps: Incident management
+
+Alert Types:
+- Threshold-based: Static thresholds
+- Anomaly detection: ML-based
+- Rate of change: Trend-based
+- Composite: Multiple conditions
+
+9.7 DASHBOARDS
+---------------
+Dashboard Tools:
+- Grafana: Open-source visualization
+- Kibana: ELK visualization
+- Datadog dashboards
+- CloudWatch dashboards
+- Custom dashboards
+
+Dashboard Best Practices:
+- Single source of truth
+- Relevant metrics only
+- Clear visual hierarchy
+- Time range selection
+- Drill-down capability
+- Regular review and curation
+
+================================================================================
+10. SYSTEM DESIGN PATTERNS
+================================================================================
+
+10.1 ARCHITECTURAL PATTERNS
+---------------------------
+Microservices:
+- Decompose by business capability
+- Database per service
+- API gateway pattern
+- Service discovery
+- Event-driven communication
+
+Monolith:
+- Single deployable unit
+- Shared database
+- Simpler operations
+- Easier testing
+- Can be modular (modular monolith)
+
+Serverless:
+- FaaS (Function as a Service)
+- Event-driven execution
+- Auto-scaling
+- Pay-per-use
+- Cold starts consideration
+
+Event-Driven Architecture:
+- Loose coupling
+- Asynchronous communication
+- Event sourcing
+- CQRS
+- Event choreography/orchestration
+
+10.2 DESIGN PATTERNS FOR DISTRIBUTED SYSTEMS
+--------------------------------------------
+Aggregator:
+- Combine results from multiple services
+- Parallel or sequential aggregation
+- Handle partial failures
+- Timeout management
+
+API Gateway:
+- Single entry point
+- Request routing
+- Composition and aggregation
+- Authentication and authorization
+- Rate limiting and throttling
+
+CQRS:
+- Separate read and write models
+- Optimized for each operation
+- Eventual consistency
+- Scalability benefits
+
+Event Sourcing:
+- Store events as state changes
+- Event log as source of truth
+- Event replay capability
+- Temporal queries
+
+Saga:
+- Long-running transactions
+- Compensating transactions
+- Choreography or orchestration
+- Distributed transaction management
+
+Circuit Breaker:
+- Prevent cascading failures
+- Fail fast when dependency is down
+- Automatic recovery detection
+- Fallback mechanisms
+
+Bulkhead:
+- Resource isolation
+- Prevent resource exhaustion
+- Thread pool or semaphore based
+- Per-dependency limits
+
+Sidecar:
+- Deploy helper processes with main app
+- Shared lifecycle
+- Network communication via localhost
+- Service mesh implementation
+
+Ambassador:
+- Helper for remote service communication
+- Protocol translation
+- Monitoring and logging
+- Connection pooling
+
+Anti-Corruption Layer:
+- Isolate from external systems
+- Translate between models
+- Prevent external model pollution
+- Facilitate migration
+
+10.3 DATA PATTERNS
+------------------
+Sharding:
+- Horizontal data partitioning
+- Shard key selection
+- Cross-shard queries
+- Rebalancing strategies
+
+Replication:
+- Master-slave replication
+- Multi-master replication
+- Leaderless replication
+- Consistency trade-offs
+
+Caching:
+- Multi-level caching
+- Cache invalidation
+- Cache warming
+- Distributed caching
+
+Event Sourcing:
+- Event log as source of truth
+- Event replay
+- Snapshot management
+- Schema evolution
+
+CQRS:
+- Separate read/write models
+- Optimized data stores
+- Eventual consistency
+- Projection management
+
+10.4 INTEGRATION PATTERNS
+-------------------------
+Publish-Subscribe:
+- Decoupled communication
+- One-to-many messaging
+- Topic-based routing
+- Event-driven architecture
+
+Message Router:
+- Content-based routing
+- Routing slip pattern
+- Dynamic routing
+- Integration flows
+
+Message Translator:
+- Data format transformation
+- Protocol translation
+- Canonical data model
+- Envelope wrapper
+
+Competing Consumers:
+- Parallel message processing
+- Load distribution
+- Consumer groups
+- Scaling message processing
+
+Message Broker:
+- Central message routing
+- Reliable delivery
+- Message persistence
+- Transaction support
+
+10.5 RESILIENCE PATTERNS
+-------------------------
+Retry:
+- Transient failure handling
+- Exponential backoff
+- Jitter
+- Idempotency requirements
+
+Circuit Breaker:
+- Failure threshold
+- Timeout detection
+- Fallback mechanisms
+- Automatic recovery
+
+Bulkhead:
+- Resource isolation
+- Thread pool isolation
+- Semaphore isolation
+- Failure containment
+
+Timeout:
+- Request timeouts
+- Response timeouts
+- Per-operation timeouts
+- Deadline propagation
+
+Fallback:
+- Graceful degradation
+- Alternative data sources
+- Cached responses
+- Default values
+
+Rate Limiting:
+- Token bucket
+- Leaky bucket
+- Fixed window
+- Sliding window
+
+Throttling:
+- Request throttling
+- Resource throttling
+- Adaptive throttling
+- Priority queues
+
+================================================================================
+11. SCALABILITY & PERFORMANCE
+================================================================================
+
+11.1 SCALABILITY FUNDAMENTALS
+------------------------------
+Vertical Scaling:
+- Increase resources on single node
+- Simpler architecture
+- Upper limits
+- Single point of failure
+
+Horizontal Scaling:
+- Add more nodes
+- Distributed architecture
+- Theoretically unlimited
+- Increased complexity
+
+Scale-Up vs Scale-Out:
+- Scale-up: Vertical scaling
+- Scale-out: Horizontal scaling
+- Hybrid approach often optimal
+- Cost considerations
+
+11.2 LOAD BALANCING
+-------------------
+Load Balancing Algorithms:
+- Round robin: Simple, equal distribution
+- Weighted round robin: Based on capacity
+- Least connections: Active connection count
+- IP hash: Session affinity
+- Least response time: Performance-based
+- Consistent hashing: For distributed caches
+
+Load Balancer Types:
+- L4 (Transport layer): TCP/UDP
+- L7 (Application layer): HTTP, gRPC
+- Hardware load balancers: F5, Citrix
+- Software load balancers: HAProxy, NGINX
+- Cloud load balancers: AWS ALB, GCP LB
+
+Session Affinity:
+- Sticky sessions
+- Session replication
+- Client-side sessions
+- Stateless design preferred
+
+Health Checks:
+- Active health checks
+- Passive health checks
+- Health check endpoints
+- Graceful shutdown handling
+
+11.3 AUTO-SCALING
+-----------------
+Scaling Triggers:
+- CPU utilization
+- Memory utilization
+- Request rate
+- Queue length
+- Custom metrics
+
+Scaling Strategies:
+- Horizontal pod autoscaler (Kubernetes)
+- Auto scaling groups (AWS)
+- Instance groups (GCP)
+- Scale sets (Azure)
+- Custom scaling logic
+
+Scaling Considerations:
+- Warm-up time
+- Cold start impact
+- Scaling cooldown
+- Minimum/maximum limits
+- Cost optimization
+
+11.4 PERFORMANCE OPTIMIZATION
+------------------------------
+Database Optimization:
+- Indexing strategies
+- Query optimization
+- Connection pooling
+- Read replicas
+- Caching strategies
+
+Application Optimization:
+- Algorithm optimization
+- Data structure selection
+- Memory management
+- I/O optimization
+- Concurrency optimization
+
+Network Optimization:
+- Protocol selection (HTTP/2, gRPC)
+- Compression
+- Connection pooling
+- Keep-alive
+- CDN usage
+
+JVM Optimization:
+- GC tuning
+- Memory sizing
+- JIT compilation
+- Native image (GraalVM)
+- JIT vs AOT compilation
+
+11.5 BOTTLENECK ANALYSIS
+-------------------------
+Common Bottlenecks:
+- Database queries
+- Network I/O
+- Disk I/O
+- CPU utilization
+- Memory pressure
+- Lock contention
+
+Profiling Tools:
+- JVM profilers: JProfiler, YourKit
+- APM profilers: Datadog, New Relic
+- Continuous profiling: Pixie, Parca
+- Flame graphs: Visual profiling
+- Async profiler: Low-overhead profiling
+
+Analysis Techniques:
+- Latency analysis
+- Throughput analysis
+- Resource utilization
+- Contention analysis
+- Call graph analysis
+
+11.6 CAPACITY PLANNING
+----------------------
+Planning Considerations:
+- Traffic patterns
+- Growth projections
+- Seasonal variations
+- Peak load handling
+- Cost constraints
+
+Planning Methods:
+- Historical data analysis
+- Load testing
+- Performance modeling
+- Simulation
+- Conservative estimates
+
+Resource Planning:
+- CPU requirements
+- Memory requirements
+- Storage requirements
+- Network bandwidth
+- IOPS requirements
+
+================================================================================
+12. RELIABILITY & RESILIENCE
+================================================================================
+
+12.1 RELIABILITY FUNDAMENTALS
+-----------------------------
+Reliability Metrics:
+- Availability: Uptime percentage (99.9%, 99.99%, 99.999%)
+- MTBF (Mean Time Between Failures)
+- MTTR (Mean Time To Recovery)
+- Error rate
+- SLA (Service Level Agreement)
+- SLO (Service Level Objective)
+- SLI (Service Level Indicator)
+
+12.2 FAULT TOLERANCE
+--------------------
+Fault Types:
+- Hardware failures: Disk, network, power
+- Software failures: Bugs, crashes
+- Network failures: Partitions, latency
+- Human errors: Misconfiguration, mistakes
+- External dependencies: Third-party services
+
+Fault Tolerance Strategies:
+- Redundancy: Multiple instances
+- Replication: Data redundancy
+- Failover: Automatic switching
+- Degradation: Graceful degradation
+- Isolation: Failure containment
+
+12.3 HIGH AVAILABILITY
+----------------------
+HA Architecture:
+- Multi-region deployment
+- Multi-AZ deployment
+- Load balancing
+- Auto-scaling
+- Health monitoring
+
+HA Patterns:
+- Active-passive: Standby ready
+- Active-active: All active
+- Blue-green deployment: Zero downtime
+- Canary deployment: Gradual rollout
+- Feature flags: Runtime configuration
+
+12.4 DISASTER RECOVERY
+----------------------
+DR Strategies:
+- Backup and restore: Point-in-time recovery
+- Pilot light: Minimal resources running
+- Warm standby: Scaled down but running
+- Multi-site: Active-active sites
+- Hot standby: Full capacity standby
+
+RTO/RPO:
+- RTO (Recovery Time Objective): Max downtime
+- RPO (Recovery Point Objective): Max data loss
+- Trade-offs between RTO and RPO
+- Cost implications
+
+Backup Strategies:
+- Full backups: Complete copies
+- Incremental backups: Changes only
+- Differential backups: Since last full
+- Continuous backups: Real-time
+- Backup validation and testing
+
+12.5 CHAOS ENGINEERING
+-----------------------
+Principles:
+- Embrace failure
+- Proactive experimentation
+- System-wide understanding
+- Build resilience
+
+Chaos Tools:
+- Chaos Monkey: Netflix's random failure tool
+- Chaos Mesh: Kubernetes chaos engineering
+- Litmus: Kubernetes chaos framework
+- Gremlin: SaaS chaos platform
+- AWS FIS: Fault Injection Simulator
+
+Experiment Types:
+- Instance termination
+- Network latency/packet loss
+- Resource exhaustion
+- Dependency failures
+- Zone/region failures
+
+12.6 GRACEFUL DEGRADATION
+--------------------------
+Degradation Strategies:
+- Feature flags: Disable non-critical features
+- Circuit breakers: Fail fast
+- Fallback responses: Cached/default data
+- Load shedding: Reject excess requests
+- Throttling: Limit request rate
+
+Implementation:
+- Priority queues: Critical requests first
+- Resource allocation: Reserve for critical
+- Caching: Serve stale data
+- Static responses: Pre-generated content
+- Read-only mode: Disable writes
+
+================================================================================
+13. SECURITY IN DISTRIBUTED SYSTEMS
+================================================================================
+
+13.1 SECURITY FUNDAMENTALS
+--------------------------
+CIA Triad:
+- Confidentiality: Data protection
+- Integrity: Data accuracy
+- Availability: System accessibility
+
+Security Principles:
+- Defense in depth: Multiple layers
+- Least privilege: Minimal access
+- Fail-safe defaults: Secure by default
+- Security through obscurity: Avoid
+- Zero trust: Verify everything
+
+13.2 AUTHENTICATION
+-------------------
+Authentication Methods:
+- Username/password: Basic auth
+- API keys: Simple token-based
+- JWT (JSON Web Tokens): Stateless tokens
+- OAuth 2.0: Authorization framework
+- OpenID Connect: Identity layer on OAuth
+- SAML: Enterprise SSO
+- mTLS: Mutual TLS authentication
+
+JWT Structure:
+- Header: Algorithm and token type
+- Payload: Claims (standard + custom)
+- Signature: Cryptographic signature
+- Claims: iss, sub, aud, exp, nbf, iat, jti
+
+JWT Best Practices:
+- Short expiration times
+- Refresh token pattern
+- Secure storage (httpOnly cookies)
+- Signature verification
+- Claim validation
+
+13.3 AUTHORIZATION
+------------------
+Authorization Models:
+- RBAC (Role-Based Access Control): Role-based
+- ABAC (Attribute-Based Access Control): Attribute-based
+- PBAC (Policy-Based Access Control): Policy-based
+- ReBAC (Relationship-Based Access Control): Relationship-based
+
+Implementation:
+- Spring Security: @PreAuthorize, @Secured
+- OPA (Open Policy Agent): Policy as code
+- XACML: XML-based policy language
+- Custom authorization logic
+
+13.4 ENCRYPTION
+---------------
+Encryption at Rest:
+- Database encryption: TDE, column encryption
+- Disk encryption: Full disk encryption
+- File encryption: Application-level
+- Cloud storage encryption: S3 encryption
+- Key management: KMS, HashiCorp Vault
+
+Encryption in Transit:
+- TLS/SSL: Transport layer security
+- mTLS: Mutual authentication
+- Certificate management
+- Cipher suite selection
+- Perfect forward secrecy
+
+Key Management:
+- Key rotation: Regular key changes
+- Key escrow: Key recovery
+- HSM (Hardware Security Module): Secure key storage
+- KMS (Key Management Service): Cloud key management
+- Key separation: Different keys for different purposes
+
+13.5 SECURITY IN SPRING
+------------------------
+Spring Security:
+- Security filter chain
+- Authentication managers
+- User details service
+- Password encoding
+- CSRF protection
+- CORS configuration
+
+OAuth2 Resource Server:
+- JWT validation
+- Scope-based authorization
+- Claim-based authorization
+- Introspection endpoint
+
+Method Security:
+- @PreAuthorize: SpEL expressions
+- @PostAuthorize: Filter return values
+- @Secured: Simple role checks
+- @RolesAllowed: JSR-250 annotations
+
+13.6 API SECURITY
+-----------------
+API Security Best Practices:
+- Authentication: Verify identity
+- Authorization: Check permissions
+- Rate limiting: Prevent abuse
+- Input validation: Prevent injection
+- Output encoding: Prevent XSS
+- CORS: Cross-origin restrictions
+- Security headers: CSP, HSTS, X-Frame-Options
+
+API Security Tools:
+- OWASP ZAP: Security testing
+- Postman: Security testing
+- Burp Suite: Security testing
+- API gateways: Security features
+
+13.7 CONTAINER SECURITY
+-----------------------
+Image Security:
+- Base image selection: Minimal, official
+- Image scanning: Vulnerability detection
+- Non-root user: Least privilege
+- Immutable tags: Specific versions
+- Multi-stage builds: Reduce attack surface
+
+Runtime Security:
+- Resource limits: CPU, memory
+- Network policies: Pod communication
+- Seccomp: System call filtering
+- AppArmor/SELinux: Mandatory access control
+- Secrets management: Not in images
+
+Kubernetes Security:
+- RBAC: Role-based access
+- Network policies: Traffic control
+- Pod security policies: Pod constraints
+- Secrets management: K8s secrets, external
+- Admission controllers: Validation
+
+13.8 SECURITY MONITORING
+------------------------
+Security Monitoring:
+- SIEM (Security Information and Event Management)
+- Log analysis: Security events
+- Anomaly detection: Unusual patterns
+- Threat intelligence: Known threats
+- Incident response: Security incidents
+
+Tools:
+- Splunk: SIEM platform
+- ELK Stack: Open-source SIEM
+- Datadog Security: Security monitoring
+- CrowdStrike: Endpoint security
+- Wazuh: Open-source SIEM
+
+================================================================================
+14. TESTING DISTRIBUTED SYSTEMS
+================================================================================
+
+14.1 TESTING FUNDAMENTALS
+--------------------------
+Testing Pyramid:
+- Unit tests: Fast, isolated
+- Integration tests: Component interaction
+- End-to-end tests: Full system
+- Contract tests: API compatibility
+- Performance tests: Load and stress
+
+Testing Strategy:
+- Test-driven development (TDD)
+- Behavior-driven development (BDD)
+- Property-based testing
+- Mutation testing
+- Continuous testing
+
+14.2 UNIT TESTING
+-----------------
+Java Unit Testing:
+- JUnit 5: Modern testing framework
+- Mockito: Mocking framework
+- AssertJ: Fluent assertions
+- TestContainers: Real dependencies
+- WireMock: HTTP mocking
+
+Best Practices:
+- Test behavior, not implementation
+- One assertion per test
+- Descriptive test names
+- Arrange-Act-Assert pattern
+- Test edge cases
+
+14.3 INTEGRATION TESTING
+-------------------------
+Spring Integration Testing:
+- @SpringBootTest: Full context
+- @WebMvcTest: Web layer only
+- @DataJpaTest: Data layer only
+- @TestConfiguration: Test-specific config
+- MockMvc: Web layer testing
+
+Database Testing:
+- TestContainers: Real databases
+- H2: In-memory database
+- Flyway/Liquibase: Schema migration
+- @Transactional: Rollback after test
+- Test data builders
+
+14.4 CONTRACT TESTING
+---------------------
+Contract Testing:
+- Consumer-driven contracts
+- Provider verification
+- Pact: Contract testing framework
+- Spring Cloud Contract: Spring-based
+- OpenAPI validation
+
+Benefits:
+- API compatibility
+- Independent development
+- Fast feedback
+- Documentation
+
+14.5 END-TO-END TESTING
+-----------------------
+E2E Testing:
+- Selenium: Browser automation
+- Cypress: Modern E2E testing
+- Playwright: Microsoft's E2E framework
+- TestCafe: Node.js E2E testing
+- Robot Frameworks: Keyword-driven
+
+Challenges:
+- Flaky tests
+- Slow execution
+- Maintenance overhead
+- Environment setup
+
+14.6 PERFORMANCE TESTING
+------------------------
+Load Testing:
+- Normal load simulation
+- Expected traffic patterns
+- Resource utilization
+- Response time validation
+
+Stress Testing:
+- Beyond normal load
+- Breaking point identification
+- System behavior under stress
+- Recovery testing
+
+Tools:
+- JMeter: Load testing
+- Gatling: Scala-based load testing
+- k6: Modern load testing
+- Locust: Python-based
+- Artillery: Node.js-based
+
+14.7 CHAOS TESTING
+-------------------
+Chaos Testing:
+- Fault injection
+- Resilience validation
+- Recovery testing
+- MTTR measurement
+
+Tools:
+- Chaos Monkey: Netflix
+- Chaos Mesh: Kubernetes
+- Litmus: Kubernetes
+- Gremlin: SaaS platform
+
+14.8 TEST DATA MANAGEMENT
+--------------------------
+Test Data Strategies:
+- Synthetic data: Generated data
+- Anonymized production data: Privacy-preserving
+- Subset of production: Representative sample
+- Data builders: Programmatic creation
+- Test data factories: Centralized management
+
+Data Privacy:
+- GDPR compliance
+- Data anonymization
+- PII redaction
+- Access control
+
+================================================================================
+15. DEVOPS & DEPLOYMENT STRATEGIES
+================================================================================
+
+15.1 CI/CD FUNDAMENTALS
+-----------------------
+Continuous Integration:
+- Frequent code integration
+- Automated builds
+- Automated testing
+- Fast feedback
+- Mainline development
+
+Continuous Delivery:
+- Automated deployment
+- Deployment pipelines
+- Environment promotion
+- Manual approval gates
+- Release readiness
+
+Continuous Deployment:
+- Fully automated
+- No manual intervention
+- Feature flags for control
+- Automated rollback
+- High confidence
+
+15.2 CI/CD TOOLS
+----------------
+Jenkins:
+- Pipeline as code (Jenkinsfile)
+- Declarative vs scripted pipelines
+- Shared libraries
+- Plugin ecosystem
+- Distributed builds
+
+GitLab CI:
+- GitLab-integrated
+- YAML configuration
+- Auto DevOps
+- Container registry
+- Kubernetes integration
+
+GitHub Actions:
+- GitHub-integrated
+- YAML workflows
+- Marketplace actions
+- Self-hosted runners
+- Matrix builds
+
+CircleCI:
+- Docker-based
+- YAML configuration
+- Orbs (reusable configs)
+- Parallelism
+- Caching
+
+15.3 CONTAINERIZATION
+---------------------
+Docker Fundamentals:
+- Images: Immutable templates
+- Containers: Running instances
+- Dockerfile: Image definition
+- Docker Compose: Multi-container apps
+- Registry: Image storage
+
+Docker Best Practices:
+- Minimal base images
+- Multi-stage builds
+- Layer caching
+- .dockerignore
+- Non-root user
+- Health checks
+
+15.4 KUBERNETES
+---------------
+Kubernetes Fundamentals:
+- Pods: Smallest deployable unit
+- Services: Network abstraction
+- Deployments: Pod management
+- StatefulSets: Stateful apps
+- DaemonSets: System daemons
+- ConfigMaps: Configuration
+- Secrets: Sensitive data
+
+Kubernetes Objects:
+- Ingress: HTTP routing
+- HPA: Horizontal pod autoscaling
+- VPA: Vertical pod autoscaling
+- PDB: Pod disruption budgets
+- Network policies: Traffic control
+- Resource quotas: Resource limits
+
+Kubernetes Patterns:
+- Sidecar pattern
+- Ambassador pattern
+- Adapter pattern
+- Init containers
+- Pod presets
+
+15.5 DEPLOYMENT STRATEGIES
+--------------------------
+Blue-Green Deployment:
+- Two identical environments
+- Instant switch
+- Zero downtime
+- Rollback capability
+- Resource intensive
+
+Canary Deployment:
+- Gradual rollout
+- Traffic splitting
+- Monitor metrics
+- Automatic rollback
+- Reduced risk
+
+Rolling Deployment:
+- Incremental updates
+- Gradual replacement
+- Continuous availability
+- Slower rollout
+- Simple implementation
+
+Feature Flags:
+- Runtime configuration
+- Gradual feature rollout
+- Kill switch
+- A/B testing
+- Decouple deploy from release
+
+15.6 INFRASTRUCTURE AS CODE
+----------------------------
+IaC Tools:
+- Terraform: Multi-cloud IaC
+- CloudFormation: AWS IaC
+- ARM Templates: Azure IaC
+- Ansible: Configuration management
+- Pulumi: Programming language IaC
+
+IaC Best Practices:
+- Idempotent operations
+- State management
+- Modular design
+- Version control
+- Testing (terratest, kitchen)
+
+15.7 GIT STRATEGIES
+-------------------
+Git Flow:
+- Master: Production
+- Develop: Integration
+- Feature branches: New features
+- Release branches: Release prep
+- Hotfix branches: Emergency fixes
+
+GitHub Flow:
+- Master: Always deployable
+- Feature branches: Short-lived
+- Pull requests: Code review
+- Continuous deployment
+- Simple workflow
+
+GitLab Flow:
+- Master: Production
+- Environment branches: Stages
+- Feature branches: Development
+- Merge requests: Code review
+- Issue tracking integration
+
+15.8 CONFIGURATION MANAGEMENT
+-----------------------------
+Configuration Strategies:
+- Externalized configuration
+- Environment-specific configs
+- Feature flags
+- Dynamic configuration
+- Configuration validation
+
+Tools:
+- Spring Cloud Config: Centralized config
+- Consul: Service discovery + config
+- etcd: Distributed key-value
+- Vault: Secret management
+- Kubernetes ConfigMaps/Secrets
+
+================================================================================
+16. CLOUD-NATIVE ARCHITECTURE
+================================================================================
+
+16.1 CLOUD-NATIVE PRINCIPLES
+----------------------------
+Twelve-Factor App:
+- Codebase: One codebase, tracked in version control
+- Dependencies: Explicitly declare and isolate
+- Config: Store config in environment
+- Backing services: Treat as attached resources
+- Build, release, run: Strictly separate build and run stages
+- Processes: Execute as stateless processes
+- Port binding: Export services via port binding
+- Concurrency: Scale out via process model
+- Disposability: Maximize robustness with fast startup/shutdown
+- Dev/prod parity: Keep development, staging, production similar
+- Logs: Treat logs as event streams
+- Admin processes: Run admin/management tasks as one-off processes
+
+Cloud-Native Technologies:
+- Containers: Docker, containerd
+- Orchestration: Kubernetes
+- Service mesh: Istio, Linkerd
+- Observability: Prometheus, Jaeger
+- CI/CD: Jenkins, GitLab CI
+- IaC: Terraform, Ansible
+
+16.2 CLOUD PROVIDERS
+--------------------
+AWS (Amazon Web Services):
+- Compute: EC2, Lambda, ECS, EKS
+- Storage: S3, EBS, EFS
+- Database: RDS, DynamoDB, ElastiCache
+- Messaging: SQS, SNS, MSK (Kafka)
+- Networking: VPC, ALB, NLB, CloudFront
+- Serverless: API Gateway, Lambda, DynamoDB
+
+GCP (Google Cloud Platform):
+- Compute: Compute Engine, Cloud Run, GKE
+- Storage: Cloud Storage, Persistent Disk
+- Database: Cloud SQL, Firestore, Memorystore
+- Messaging: Pub/Sub, Cloud Tasks
+- Networking: VPC, Cloud Load Balancing, Cloud CDN
+- Serverless: Cloud Functions, Cloud Run
+
+Azure (Microsoft Azure):
+- Compute: VMs, Azure Functions, AKS
+- Storage: Blob Storage, Disk Storage
+- Database: SQL Database, Cosmos DB, Cache
+- Messaging: Service Bus, Event Hubs
+- Networking: VNet, Application Gateway, Front Door
+- Serverless: Azure Functions, Logic Apps
+
+16.3 SERVERLESS ARCHITECTURE
+----------------------------
+Serverless Concepts:
+- AWS Lambda: Function as a service
+- Azure Functions: Microsoft's FaaS
+- Google Cloud Functions: GCP FaaS
+- Event-driven execution
+- Pay-per-use pricing
+- Auto-scaling
+
+Serverless Patterns:
+- Event processing: Event-driven functions
+- Web applications: API Gateway + Lambda
+- Stream processing: Kinesis/DynamoDB Streams
+- Scheduled tasks: Cron triggers
+- Data processing: ETL pipelines
+
+Serverless Considerations:
+- Cold starts: Initialization latency
+- Execution limits: Time, memory
+- Vendor lock-in: Cloud-specific
+- Observability: Distributed tracing
+- Testing: Local emulation
+
+16.4 CLOUD PATTERNS
+-------------------
+Cloud Patterns:
+- Cloud bursting: Hybrid cloud scaling
+- Hybrid cloud: Multi-cloud deployment
+- Multi-region: Geographic distribution
+- Disaster recovery: Cloud-based DR
+- Cloud-native migration: Re-platforming
+
+16.5 COST OPTIMIZATION
+-----------------------
+Cost Considerations:
+- Reserved instances: Commitment discounts
+- Spot instances: Interruptible compute
+- Auto-scaling: Dynamic provisioning
+- Right-sizing: Appropriate resources
+- Storage tiers: Hot/cold data
+
+Cost Monitoring:
+- Cost allocation tags
+- Budget alerts
+- Cost optimization tools
+- Regular cost reviews
+- FinOps practices
+
+================================================================================
+17. ADVANCED TOPICS
+================================================================================
+
+17.1 DISTRIBUTED ALGORITHMS
+----------------------------
+Consensus Algorithms:
+- Paxos: Basic consensus
+- Raft: Understandable consensus
+- ZAB: ZooKeeper Atomic Broadcast
+- EPaxos: Eager Paxos
+- Chain replication
+
+Membership Protocols:
+- Gossip protocol: Epidemic information dissemination
+- SWIM: Scalable weakly-consistent infection-style process
+- HyParView: Partial membership
+- Plumtree: Epidemic multicast
+
+Failure Detectors:
+- Phi accrual failure detector
+- Heartbeat-based detection
+- Adaptive timeouts
+- Suspicion mechanisms
+
+17.2 CRDTs (CONFLICT-FREE REPLICATED DATA TYPES)
+------------------------------------------------
+CRDT Types:
+- G-Counters: Grow-only counters
+- PN-Counters: Increment/decrement counters
+- OR-Set: Observed-remove sets
+- LWW-Element-Set: Last-write-wins sets
+- RGA: Replicated growing array
+- Sequence CRDTs: Text editing
+
+Applications:
+- Collaborative editing
+- Distributed counters
+- Shopping carts
+- Presence systems
+- Configuration management
+
+17.3 BLOCKCHAIN & DISTRIBUTED LEDGERS
+-------------------------------------
+Blockchain Concepts:
+- Distributed ledger
+- Immutable transactions
+- Consensus mechanisms
+- Smart contracts
+- Cryptographic proofs
+
+Consensus Mechanisms:
+- Proof of Work (PoW)
+- Proof of Stake (PoS)
+- Delegated Proof of Stake (DPoS)
+- Practical Byzantine Fault Tolerance (PBFT)
+- Proof of Authority (PoA)
+
+Applications:
+- Cryptocurrencies
+- Supply chain tracking
+- Identity management
+- Smart contracts
+- Decentralized finance
+
+17.4 EDGE COMPUTING
+-------------------
+Edge Computing Concepts:
+- Compute at network edge
+- Low latency processing
+- Reduced bandwidth
+- Local data processing
+- Privacy and compliance
+
+Edge Patterns:
+- Edge orchestration
+- Edge analytics
+- Edge AI/ML
+- Edge caching
+- Edge synchronization
+
+17.5 WEBASSEMBLY
+----------------
+WebAssembly (Wasm):
+- Binary instruction format
+- Near-native performance
+- Language-agnostic
+- Sandbox execution
+- Browser and server-side
+
+Applications:
+- Browser-based computing
+- Serverless functions
+- Edge computing
+- Microservices
+- Plugin systems
+
+17.6 GRAPHQL FEDERATION
+-----------------------
+GraphQL Federation:
+- Schema composition
+- Distributed GraphQL
+- Entity references
+- Type extensions
+- Gateway routing
+
+Benefits:
+- Domain separation
+- Independent deployments
+- Type safety
+- Single schema
+- Efficient data fetching
+
+17.7 SERVICE DISCOVERY ADVANCED
+-------------------------------
+Service Discovery Patterns:
+- Client-side discovery
+- Server-side discovery
+- Hybrid discovery
+- Service mesh discovery
+
+Advanced Features:
+- Health checking
+- Load balancing
+- Weighted routing
+- Canary deployments
+- Metadata-based routing
+
+17.8 ADVANCED KAFKA
+-------------------
+Kafka Features:
+- Exactly-once semantics
+- Transactions
+- Idempotent producers
+- Schema registry
+- KIP (Kafka Improvement Proposal)
+
+Kafka Optimization:
+- Producer batching
+- Consumer batching
+- Compression
+- Partition sizing
+- Broker tuning
+
+Kafka Ecosystem:
+- Schema Registry: Avro/Protobuf schemas
+- ksqlDB: Stream processing with SQL
+- Kafka Connect: Data integration
+- Kafka MirrorMaker: Replication
+- Confluent Platform: Commercial distribution
+
+17.9 REACTIVE SYSTEMS ARCHITECTURE
+----------------------------------
+Reactive Principles:
+- Responsive: Fast, consistent
+- Resilient: Failure tolerant
+- Elastic: Scalable under load
+- Message-driven: Async communication
+
+Reactive Architecture:
+- Reactive streams
+- Backpressure handling
+- Non-blocking I/O
+- Async communication
+- Event-driven
+
+Reactive Technologies:
+- Project Reactor: Reactive library
+- RxJava: Reactive extensions
+- Akka: Actor-based toolkit
+- Vert.x: Reactive toolkit
+- Spring WebFlux: Reactive web framework
+
+17.10 MACHINE LEARNING IN DISTRIBUTED SYSTEMS
+-----------------------------------------------
+ML Patterns:
+- Feature stores: Centralized feature management
+- Model serving: Real-time predictions
+- Batch inference: Offline predictions
+- Online learning: Continuous model updates
+- Federated learning: Distributed training
+
+ML Infrastructure:
+- MLflow: ML lifecycle management
+- Kubeflow: Kubernetes ML platform
+- TensorFlow Serving: Model serving
+- ONNX Runtime: Model inference
+- Sagemaker: AWS ML platform
+
+================================================================================
+INTERVIEW PREPARATION - STAFF ENGINEER LEVEL
+================================================================================
+
+SYSTEM DESIGN TOPICS
+--------------------
+1. Design a URL shortener (TinyURL)
+2. Design a unique ID generator (Snowflake)
+3. Design a chat system (WhatsApp/Slack)
+4. Design a streaming platform (Netflix/YouTube)
+5. Design a file storage system (Dropbox/Google Drive)
+6. Design a social media feed (Twitter/Facebook)
+7. Design a rate limiter
+8. Design a key-value store (Redis/DynamoDB)
+9. Design a notification system
+10. Design a search engine (Elasticsearch)
+11. Design a payment system
+12. Design a real-time collaboration system (Google Docs)
+13. Design a recommendation system
+14. Design a logging system
+15. Design a monitoring system
+
+DISTRIBUTED SYSTEMS QUESTIONS
+------------------------------
+1. Explain CAP theorem and its trade-offs
+2. How do you handle distributed transactions?
+3. Explain the difference between consistency models
+4. How do you achieve exactly-once semantics?
+5. Explain leader election algorithms
+6. How do you handle network partitions?
+7. Explain the saga pattern
+8. How do you design for high availability?
+9. Explain the circuit breaker pattern
+10. How do you handle backpressure in reactive systems?
+11. Explain event sourcing and CQRS
+12. How do you design for eventual consistency?
+13. Explain the outbox pattern
+14. How do you handle distributed caching?
+15. Explain the sidecar pattern
+
+JAVA/SPRING QUESTIONS
+----------------------
+1. Explain JVM memory model and GC tuning
+2. How do you optimize Java performance?
+3. Explain reactive programming in Spring
+4. How do you handle concurrency in Java?
+5. Explain Spring Boot auto-configuration
+6. How do you design microservices with Spring Cloud?
+7. Explain Spring Security architecture
+8. How do you implement distributed tracing?
+9. Explain Spring WebFlux vs Spring MVC
+10. How do you handle transactions in distributed systems?
+
+KAFKA QUESTIONS
+---------------
+1. Explain Kafka architecture and components
+2. How do you achieve exactly-once processing in Kafka?
+3. Explain consumer groups and rebalancing
+4. How do you handle consumer lag?
+5. Explain Kafka Streams vs Kafka Connect
+6. How do you design Kafka topics and partitions?
+7. Explain Kafka producer and consumer semantics
+8. How do you monitor Kafka clusters?
+9. Explain Kafka security features
+10. How do you tune Kafka for performance?
+
+BEHAVIORAL QUESTIONS
+--------------------
+1. Tell me about a time you designed a complex system
+2. How do you handle technical disagreements?
+3. Describe a time you had to make a trade-off decision
+4. How do you mentor junior engineers?
+5. Tell me about a production incident you resolved
+6. How do you approach technical debt?
+7. Describe a time you influenced technical direction
+8. How do you handle tight deadlines?
+9. Tell me about a time you failed and what you learned
+10. How do you stay current with technology?
+
+================================================================================
+RECOMMENDED RESOURCES
+================================================================================
+
+BOOKS
+-----
+- "Designing Data-Intensive Applications" by Martin Kleppmann
+- "Release It!" by Michael Nygard
+- "Building Microservices" by Sam Newman
+- "Site Reliability Engineering" by Google SRE team
+- "The Phoenix Project" by Gene Kim et al.
+- "Java Concurrency in Practice" by Brian Goetz
+- "Reactive Programming with RxJava" by Thomas Nield
+- "Kafka: The Definitive Guide" by Neha Narkhede et al.
+- "Spring Microservices in Action" by John Carnell
+- "Cloud Native Java" by Josh Long et al.
+
+ONLINE COURSES
+--------------
+- Distributed Systems (MIT 6.824)
+- Designing Data-Intensive Applications (DDIA)
+- System Design Interview (System Design Primer)
+- Spring Framework Master Class
+- Apache Kafka Series
+- Reactive Programming with Spring Boot
+- Kubernetes Fundamentals
+- AWS Certified Solutions Architect
+- Google Cloud Professional Cloud Architect
+- Microsoft Azure Solutions Architect
+
+WEBSITES & BLOGS
+-----------------
+- High Scalability (highscalability.com)
+- The Morning Paper (blog.acolyer.org)
+- Martin Fowler's Blog (martinfowler.com)
+- Netflix Tech Blog (netflixtechblog.com)
+- Uber Engineering Blog (eng.uber.com)
+- Dropbox Tech Blog (dropbox.tech)
+- Cloud Engineering Blog (cloud.google.com/blog)
+- AWS Architecture Blog (aws.amazon.com/blogs/architecture)
+- Spring Blog (spring.io/blog)
+- Confluent Blog (confluent.io/blog)
+
+PRACTICE PLATFORMS
+------------------
+- LeetCode (algorithm practice)
+- HackerRank (coding challenges)
+- Pramp (mock interviews)
+- Interviewing.io (technical interviews)
+- System Design Interview (systemdesign.one)
+- Exponent (system design practice)
+- AlgoExpert (algorithms and system design)
+- Educative (interactive courses)
+- CodeSignal (coding assessments)
+- Codility (coding challenges)
+
+================================================================================
+GLOSSARY
+================================================================================
+API - Application Programming Interface
+APM - Application Performance Monitoring
+ACID - Atomicity, Consistency, Isolation, Durability
+BASE - Basically Available, Soft state, Eventual consistency
+CAP - Consistency, Availability, Partition tolerance
+CDN - Content Delivery Network
+CI/CD - Continuous Integration/Continuous Deployment
+CRDT - Conflict-free Replicated Data Type
+CQRS - Command Query Responsibility Segregation
+DDoS - Distributed Denial of Service
+DNS - Domain Name System
+ELK - Elasticsearch, Logstash, Kibana
+ETL - Extract, Transform, Load
+FAANG - Facebook, Amazon, Apple, Netflix, Google
+FaaS - Function as a Service
+GC - Garbage Collection
+gRPC - Google Remote Procedure Call
+HA - High Availability
+IaaS - Infrastructure as a Service
+IaC - Infrastructure as Code
+IDP - Identity Provider
+JIT - Just-In-Time
+JMX - Java Management Extensions
+JWT - JSON Web Token
+K8s - Kubernetes
+KIP - Kafka Improvement Proposal
+KPI - Key Performance Indicator
+LB - Load Balancer
+LLM - Large Language Model
+MAANG - Meta, Amazon, Apple, Netflix, Google
+mTLS - Mutual TLS
+NTP - Network Time Protocol
+OAuth - Open Authorization
+OIDC - OpenID Connect
+OLAP - Online Analytical Processing
+OLTP - Online Transaction Processing
+PaaS - Platform as a Service
+POC - Proof of Concept
+QPS - Queries Per Second
+R2DBC - Reactive Relational Database Connectivity
+RBAC - Role-Based Access Control
+REST - Representational State Transfer
+RPC - Remote Procedure Call
+RPO - Recovery Point Objective
+RTO - Recovery Time Objective
+SaaS - Software as a Service
+SLO - Service Level Objective
+SLA - Service Level Agreement
+SLI - Service Level Indicator
+SQL - Structured Query Language
+SSO - Single Sign-On
+TTL - Time To Live
+UI - User Interface
+UX - User Experience
+VPC - Virtual Private Cloud
+WASM - WebAssembly
+YOE - Years of Experience
+
+================================================================================
+END OF NOTES
+================================================================================
+Generated for Staff Engineer roles (7+ YOE) targeting FAANG/MAANG companies
+Focus: Java, Spring Boot, WebFlux, Kafka, and Distributed Systems
+Last Updated: 2024
+================================================================================
