@@ -40,28 +40,40 @@ TABLE OF CONTENTS
 
 1.2 CAP THEOREM
 ---------------
+- The CAP Theorem states that - A distributed data store can only guarantee 2 out of 3 properties at the same time, when a network failure (partition) happens. Where P (Partition Tolerance) is mandatory in distributed systems.
+
 - Consistency: All nodes see same data at same time (every read receives most recent write)
 - Availability: Every request receives response (success/fail), no guarantees about data freshness
 - Partition Tolerance: System continues operating despite network partitions between nodes
-- You can only have 2 out of 3 in presence of partition (trade-off decision)
-- CA: RDBMS, single-node systems - Banking applications, inventory management (MySQL, PostgreSQL)
-- CP: HBase, MongoDB, Redis - Payment processing, user authentication, configuration management
-- AP: Cassandra, DynamoDB, CouchDB - Social media feeds, IoT data collection, analytics platforms
+
+= A distributed data store can only guarantee 2 out of 3 properties at the same time, when a network failure (partition) happens. Where P (Partition Tolerance) is mandatory in distributed systems. So:
+- CA: Single-node DB (eg - Classic RDBMS) - Impossible to achieve -  In a real-world distributed system, CA is impossible because network failures (partitions) are unavoidable
+- CP: HBase, MongoDB, Redis, master slave RDBMS (we can use like this also if required) - Banking applications, Payment processing, user authentication, configuration management
+- AP: Cassandra, DynamoDB, CouchDB, master slave RDBMS (we can use like this also if required)  - Social media feeds, reviews, recommendation system, IoT data collection, analytics platforms
+
 - PACELC: Extension of CAP - considers latency vs consistency when no partition
 
 1.3 CONSISTENCY MODELS
 ----------------------
-Strong Consistency:
-- Linearizability: Operations appear instantaneous (real-time ordering, strongest guarantee)
-- Sequential consistency: Operations appear in some order (no real-time guarantee)
-- Strict serializability: Combines linearizability + serializability (transactional consistency)
+Consistency Model: A set of rules that defines how and when updates made in a distributed system become visible to users and other nodes.
 
-Eventual Consistency:
-- Read-your-writes consistency: Client sees its own writes (session guarantee)
-- Monotonic reads: Client never sees data rollback (session guarantee)
-- Monotonic writes: Client writes are ordered (session guarantee)
-- Causal consistency: Causally related operations seen in order
-- Eventual consistency (convergent): All replicas converge to same state eventually
+1. Strong Consistency
+All clients observe data according to a strongly coordinated order of operations.
+
+- Linearizability: Operations appear instantaneous and respect real-time order.
+- Sequential Consistency: Operations appear in the same global order, but not necessarily real-time order.
+- Strict Serializability: Transactions appear serially executed while respecting real-time order.
+- Example: Banking backend transferring money between two accounts, ensuring concurrent transactions don't cause incorrect balances.
+
+2. Eventual / Weak Consistency
+Replicas may temporarily show different data, but the system provides weaker visibility and ordering guarantees.
+
+- Read-your-writes: A user can always see their own previous updates.
+- Monotonic Reads: Once a user sees an update, they won't see an older version.
+- Monotonic Writes: A user's writes are applied in their original order.
+- Causal Consistency: Related operations are observed in causal order.
+- Eventual Consistency: All replicas eventually converge to the same state if updates stop.
+- Example: Social media feed, or E-commerce backend where product price updates gradually synchronize across servers in different regions.
 
 1.4 DISTRIBUTED CONSENSUS
 --------------------------
